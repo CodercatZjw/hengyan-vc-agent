@@ -1,0 +1,6 @@
+{
+  "private":true,"name":"hengyan-research","version":"1.0.0",
+  "scripts":{"build":"esbuild src/main.jsx --bundle --minify --legal-comments=linked --outdir=public --target=chrome105"},
+  "dependencies":{"react":"19.3.1","react-dom":"19.3.1","lucide-react":"1.96.0"},
+  "devDependencies":{"esbuild":"0.25.12"}
+}
