@@ -22,6 +22,7 @@ export function UploadDialog({ online, mode, configured, add, notify, request })
     [info, setInfo] = useState(null),
     [drag, setDrag] = useState(false),
     [tick, setTick] = useState(0)
+  const [localRead, setLocalRead] = useState(false)
   const ref = useRef(),
     controller = useRef()
   useEffect(() => () => controller.current?.abort(), [])
@@ -41,7 +42,7 @@ export function UploadDialog({ online, mode, configured, add, notify, request })
     setError('')
     setPhase(preview ? 'parse' : 'analyze')
     try {
-      const response = await request(preview ? 'preview' : 'analyze', {
+      const response = await request(preview ? 'preview' : online ? 'analyze' : 'analyze-local', {
         method: 'POST',
         body: d,
         signal: ctrl.signal,
@@ -95,7 +96,7 @@ export function UploadDialog({ online, mode, configured, add, notify, request })
     reset()
     mode(false)
   }
-  if (!online)
+  if (!online && !localRead)
     return (
       <div className="demochoice">
         <div className="notice">
@@ -103,8 +104,7 @@ export function UploadDialog({ online, mode, configured, add, notify, request })
             <MonitorPlay size={18} /> 选择课堂案例
           </h3>
           <p>
-            演示模式使用预设内容，不会上传文件。
-            {configured ? '切换实时模式即可分析自己的 BP。' : '分析新文件需运行已配置密钥的本地服务。'}
+            演示案例无需密钥。也可在本机读取自己的BP，离线模式只提取自述与融资数字，未知事实保持待核验。
           </p>
         </div>
         {cases.map((q) => (
@@ -118,6 +118,7 @@ export function UploadDialog({ online, mode, configured, add, notify, request })
           </button>
         ))}
         <div className="btnrow">
+          <button className="btn primary" onClick={()=>setLocalRead(true)}><CloudUpload size={16}/>本机读取新 BP</button>
           <a className="btn" href="/sample.pdf" download={sampleFile}>
             <Download />
             下载案例 BP
@@ -206,7 +207,7 @@ export function UploadDialog({ online, mode, configured, add, notify, request })
       {phase === 'analyze' && (
         <div className="waiting">
           <Loader2 className="spin" size={34} />
-          <h3>DeepSeek 正在研判项目</h3>
+          <h3>{online ? 'DeepSeek 正在研判项目' : '正在本机读取BP与融资数字'}</h3>
           <p>
             {file.name} · 已用 {tick} 秒
           </p>
@@ -240,8 +241,7 @@ export function UploadDialog({ online, mode, configured, add, notify, request })
         <>
           <p className="privacy">
             <ShieldCheck />
-            仅在点击“开始分析”后向 DeepSeek
-            发送提取的文字。请使用已获授权的脱敏材料。报告和提取文字保存在当前浏览器，可在项目池删除。
+            {online ? '点击“开始分析”后将向DeepSeek发送提取文字。请使用已获授权的脱敏材料。' : '当前仅在本机解析，不调用DeepSeek或外部搜索。离线结果只整理自述，不核实真实性。'}报告和提取文字保存在当前浏览器，可在项目池删除。
           </p>
           <div className="btnrow">
             <button className="btn" onClick={fallback}>

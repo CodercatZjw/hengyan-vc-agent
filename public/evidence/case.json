@@ -1,0 +1,19 @@
+{
+  "notice": "全部为虚构教学配套证据，不对应真实个人、研究院或合同。",
+  "experiment": {"ai_screen":8,"expert_screen":4,"ai_pass":3,"expert_pass":3,"ai_cost":12,"expert_cost":9},
+  "contract": [{"item":"年度软件费","amount":20,"recurring":true},{"item":"一次性定制","amount":30,"recurring":false},{"item":"外部验收","amount":10,"recurring":false}],
+  "founders": [
+    {"name":"陈砺（虚构）","area":"学历","claim":"材料学博士","status":"已核实","finding":"教学学位证明与BP中姓名、专业、年份一致；仅在虚构证据范围内核实。","sources":["degree","bp"],"next":"真实项目需通过学校授权渠道验证学位。"},
+    {"name":"陈砺（虚构）","area":"任职经历","claim":"曾任衡川研究院CTO","status":"存在冲突","finding":"聘书写明项目技术负责人，未支持院级CTO职务。","sources":["appointment","bp"],"next":"索取正式任命、组织架构及机构联系人。"},
+    {"name":"陈砺（虚构）","area":"科研成果","claim":"发表材料优化论文","status":"同名待确认","finding":"教学作者索引中存在同名作者，单位和作者标识尚未闭环。","sources":["paper"],"next":"请提供ORCID、论文标识、署名单位及贡献说明。"},
+    {"name":"陈砺（虚构）","area":"历史创业","claim":"拥有连续创业经历","status":"证据不足","finding":"未提供历史公司名称、登记记录和退出资料。","sources":["bp"],"next":"补充公司全称、注册信息及历史股权变更。"}
+  ],
+  "sources": [
+    {"id":"bp","title":"V3路演BP补充自述","url":"/evidence/bp.txt","kind":"虚构教学 · BP自述","quote":"创始人陈砺：材料学博士，曾任衡川研究院CTO，拥有连续创业经历，发表材料优化论文。AI研发效率提高100%。已有60万元年度软件收入。融资300万元，出让10%股份。"},
+    {"id":"appointment","title":"研究院项目聘书","url":"/evidence/appointment.txt","kind":"虚构教学 · 任职证据","quote":"聘任陈砺为硅碳材料项目技术负责人，负责该项目研发协调。本聘书不构成院级CTO任命。任期2023年3月至2024年9月。"},
+    {"id":"experiment","title":"A17补齐后的独立复测汇总","url":"/evidence/experiment.csv","kind":"虚构教学 · 实验数据","quote":"AI组：初筛8，复测3，总成本12万元；专家组：初筛4，复测3，总成本9万元。每组20项；本批数据不能外推到其他批次。"},
+    {"id":"contract","title":"首年合同费用分项","url":"/evidence/contract.txt","kind":"虚构教学 · 合同样本","quote":"合同总价60万元：年度软件费20万元，一次性定制30万元，外部验收10万元。后两项不构成持续软件年费。未附发票、银行流水或续约凭证。"},
+    {"id":"degree","title":"学位核对记录","url":"/evidence/degree.txt","kind":"虚构教学 · 学历证据","quote":"姓名陈砺，材料学博士，2021年毕业。教学记录中的姓名、专业与年份一致。此文件不是现实学位证明。"},
+    {"id":"paper","title":"同名作者索引","url":"/evidence/paper.txt","kind":"虚构教学 · 身份待确认","quote":"作者陈砺，材料优化方向。机构字段缺失，ORCID缺失，不足以确认与BP创始人为同一人。"}
+  ]
+}

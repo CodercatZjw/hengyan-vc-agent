@@ -75,7 +75,7 @@ export function Header({ p, open, all, select, menu, setMenu, pipeline, advance 
                     <Company id={q.id} />
                     <span>
                       {q.name}
-                      <small>{q.live ? 'DeepSeek 分析' : '教学案例'}</small>
+                      <small>{q.offline ? '本机提取 · 待核验' : q.live ? 'DeepSeek 分析' : '教学案例'}</small>
                     </span>
                     {p.id === q.id && <Check size={17} />}
                   </button>
@@ -89,7 +89,7 @@ export function Header({ p, open, all, select, menu, setMenu, pipeline, advance 
               <span>{p.file}</span>
             </button>
             <i />
-            {p.live ? 'DeepSeek 实时分析' : '模拟案例'}
+            {p.offline ? '离线提取 · 未评估' : p.live ? 'DeepSeek 实时分析' : '模拟案例'}
           </div>
         </div>
       </div>
@@ -119,12 +119,12 @@ export function Desk({ p, open, tab, setTab, navigate, assistant, fund, scenario
           </button>
           <div className="result">
             <strong>
-              {s}
-              <span>%</span>
+              {p.offline ? '—' : s}
+              {!p.offline && <span>%</span>}
             </strong>
             <span className={'signal ' + (s >= 70 ? 'good' : '')}>
               <b />
-              {decision(s)}
+              {p.offline ? '尚未评估' : decision(s)}
             </span>
           </div>
           <p title={p.summary}>{p.summary}</p>
@@ -141,9 +141,10 @@ export function Desk({ p, open, tab, setTab, navigate, assistant, fund, scenario
             评分明细 <ChevronRight />
           </button>
         </div>
-        <Radar scores={p.scores} onClick={() => open('score')} />
+        {p.offline ? <div className="empty-research"><FileSearch size={30}/><h3>尚未评估</h3><p>本机模式只整理自述；没有独立证据时不生成分数。</p></div> : <Radar scores={p.scores} onClick={() => open('score')} />}
       </div>
       <DealStrip {...{ p, fund, open, navigate, scenario }} />
+      <button className="desk-counter-cta" onClick={()=>navigate('counter')}><span>ADVERSARIAL RESEARCH</span><b>尝试推翻投资逻辑</b><ArrowRight size={22}/></button>
       <div className="card detail">
         <div className="tabs">
           {['投资逻辑', 'AI4S 尽调', '证据核验', '风险提示', '访谈提纲'].map((t, i) => (
@@ -257,6 +258,7 @@ function Checklist({ p }) {
   )
 }
 export function Score({ p }) {
+  if (p.offline) return <div className="notice"><h3>本机提取模式不生成评分</h3><p>仅保留文档自述与明确数字；需使用DeepSeek分析或独立尽调后再讨论项目质量。</p></div>
   const s = scoreOf(p.scores)
   return (
     <div className="scorepad">

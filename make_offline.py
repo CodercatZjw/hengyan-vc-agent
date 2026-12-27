@@ -3,6 +3,8 @@
 import base64
 from pathlib import Path
 import sys
+import json
+from research import build_result
 
 P = Path(__file__).resolve().parent / "public"
 
@@ -32,7 +34,15 @@ def build(out):
         variables.append("const " + alias + '="' + url + '";')
         js = js.replace('"' + token + '"', alias)
         src = src.replace('"' + token + '"', '"' + url + '"')
-    js = "".join(variables) + js
+    fixture = json.loads((P / 'evidence/case.json').read_text(encoding='utf-8'))
+    result = build_result({'id':'lx','deal':{'raise':300,'share':10}},fixture)
+    for source in result['sources']:
+        path = source['url'].lstrip('/')
+        source['url'] = data(path, 'text/plain;charset=utf-8')
+    offline = {'id':'offline-case','status':'done','result':result,'steps':[
+        {'title':'读取单文件教学证据包','detail':'由Python证据引擎在打包时计算并内嵌；未调用外部API。','time':result['created']},
+        {'title':'载入13项Eval与财务复算','detail':'本单文件为证据引擎的离线快照；滑块由浏览器确定性重算。','time':result['created']}]}
+    js = 'window.__HY_OFFLINE_RESEARCH__='+json.dumps(offline,ensure_ascii=False)+';' + "".join(variables) + js
     src = src.replace(
         '<link rel="stylesheet" href="/main.css">', "<style>" + css + "</style>"
     )

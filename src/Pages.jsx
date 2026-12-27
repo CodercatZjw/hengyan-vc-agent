@@ -169,8 +169,8 @@ export function Library({ all, select, open, pipeline, advance, fund }) {
                   </small>
                 </div>
                 <div className="libscore">
-                  <strong>{scoreOf(p.scores)}%</strong>
-                  <small>{decision(scoreOf(p.scores))}</small>
+                  <strong>{p.offline ? '—' : scoreOf(p.scores)+'%'}</strong>
+                  <small>{p.offline ? '尚未评估' : decision(scoreOf(p.scores))}</small>
                 </div>
                 <ChevronRight size={18} />
               </button>
@@ -339,14 +339,14 @@ function report(p, fund, pipeline, scenario, custom) {
       p.stage,
       p.industry,
       p.file,
-      p.live ? 'DeepSeek · ' + new Date(p.created).toLocaleString('zh-CN') : '模拟案例 · 教学预设',
+      p.offline ? '本机提取 · 未评估' : p.live ? 'DeepSeek · ' + new Date(p.created).toLocaleString('zh-CN') : '模拟案例 · 教学预设',
     ]
       .map(esc)
       .join('　/　') +
     '</small><div class="note"><b>' +
-    score +
-    '%　' +
-    decision(score) +
+    (p.offline ? '未生成评分' : score+'%') +
+    '　' +
+    (p.offline ? '尚未评估' : decision(score)) +
     '</b><p>' +
     esc(p.summary) +
     '</p><small>评估目标为' +
@@ -382,7 +382,7 @@ function report(p, fund, pipeline, scenario, custom) {
           '<tr><td>' +
           s +
           '</td><td>' +
-          p.scores[i] +
+          (p.offline ? '未评估' : p.scores[i]) +
           '</td><td>' +
           weights[i] +
           '%</td><td>' +

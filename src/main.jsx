@@ -37,14 +37,20 @@ import { Header, Desk, Assistant, Evidence, Score, Profile, Company } from './De
 import { scoreOf, labels, decision, weights } from './Charts'
 import { Calc, Architecture, Library, Guide, Export } from './Pages'
 import { UploadDialog } from './Upload'
+import { useResearch, HomeHero, Counter, Founders, EvalPage, ReturnSimulator, DecisionMemory, Report, loadLocal, saveLocal } from './V3'
 import './styles.css'
 import './pages.css'
 import './investor.css'
+import './v3.css'
 const pages = [
-  ['desk', '项目研判', LayoutDashboard],
+  ['desk', '工作台', LayoutDashboard],
   ['library', '项目池', FolderOpen],
-  ['calc', '回报测算', Calculator],
-  ['arch', 'Agent 架构', Workflow],
+  ['founders', '创始人核验', FileSearch],
+  ['counter', '投资反证', Workflow],
+  ['eval', '尽调 Eval', BookOpenCheck],
+  ['calc', '回报模拟', Calculator],
+  ['memory', '决策记忆', FileText],
+  ['report', '投资报告', Download],
 ]
 const titles = {
   score: '评估依据',
@@ -65,6 +71,15 @@ function read(key, alt) {
   }
 }
 export async function request(url, opt = {}) {
+  if (location.protocol === 'file:' && window.__HY_OFFLINE_RESEARCH__) {
+    if (url === 'research') {
+      const payload = JSON.parse(opt.body || '{}')
+      if (payload.project?.id !== 'lx') throw Error('单文件版的反证证据包仅配套砺芯科技；其他项目请运行Python本地服务。')
+      return {id:'offline-case'}
+    }
+    if (url === 'research/offline-case') return window.__HY_OFFLINE_RESEARCH__
+    throw Error('本机文件提取与实时分析需要Python服务，请双击「启动衡研.cmd」。')
+  }
   const resp = await fetch('/api/' + url, { ...opt, headers: { ...opt.headers, 'X-Hengyan': 'local' } })
   let data
   try {
@@ -156,6 +171,31 @@ function App() {
     setToast(s)
     timer.current = setTimeout(() => setToast(''), 3600)
   }
+  const research = useResearch(p, request, notify, online)
+  const [correctedMap, setCorrectedMap] = useState(() => loadLocal('hy.corrections', {}))
+  const corrected = !!correctedMap[p.id]
+  const [simMap, setSimMap] = useState(() => loadLocal('hy.simulations', {}))
+  const simParams = simMap[p.id] || [p.deal?.raise || 300, 6, 5, p.id === 'lx' ? 60 : p.deal?.price || 20, 5]
+  function setSimParams(values) {
+    const next = {...simMap,[p.id]:values}; setSimMap(next)
+    if(!saveLocal('hy.simulations',next)) notify('浏览器空间不足，参数仅在当前页保留。')
+  }
+  function applyCorrection() {
+    const price = research.data?.calculations.annual_price
+    if (!price) return
+    setSimParams(simParams.map((x,i)=>i===3?price:x))
+    const next = {...correctedMap,[p.id]:{price,created:Date.now()}}
+    setCorrectedMap(next); saveLocal('hy.corrections',next)
+    const standard = [simParams[0], p.deal?.share || 10, 100 * (1-simParams[1]/(p.deal?.share||10)), simParams[4], simParams[2], price, 5]
+    if (standard[2]>=0) saveCase(standard)
+    notify('已确认收入修正：回报模型与报告已更新。')
+    navigate('calc')
+  }
+  function resetCorrection() {
+    const next={...correctedMap,[p.id]:false};setCorrectedMap(next);saveLocal('hy.corrections',next)
+    setSimParams([p.deal?.raise||300,6,5,research.data?.calculations.contract_total||p.deal?.price||20,5])
+    notify('已恢复BP原始收入假设，可重新演示反证修正。')
+  }
   const open = (type, index) => {
       setMenu('')
       setModal({ type, index })
@@ -223,7 +263,11 @@ function App() {
     }
   }
   function add(q) {
-    if (q.live) persist([q, ...projects])
+    if (q.live) {
+      persist([q, ...projects])
+      const existing = loadLocal('hy.memory.'+q.id, {materials:[], promises:[], decisions:[]})
+      if (!existing.materials.length) saveLocal('hy.memory.'+q.id, {...existing,materials:[{id:crypto.randomUUID(),name:q.file,type:'首次BP',text:q.text||'',created:Date.now(),added:[],previous:'',revisit:false}]})
+    }
     select(q)
   }
   function remove(q) {
@@ -322,7 +366,7 @@ function App() {
   const m = modal?.type,
     n = modal?.index
   return (
-    <div
+    <div className="v3-app"
       onClick={(e) => {
         if (!e.target.closest('.title-line,.rightbar')) setMenu('')
       }}
@@ -332,7 +376,7 @@ function App() {
           <button onClick={() => navigate('desk')} className="brand">
             <img src="/mark.svg" width="36" alt="" />
             <span className="wordmark">
-              衡研科技<small>AI4S VC AGENT</small>
+              衡研科技<small>HENGYAN VC AGENT <b>V3.0</b></small>
             </span>
           </button>
           <nav>
@@ -378,9 +422,11 @@ function App() {
           </div>
         </div>
       </header>
-      <main className="wrap" key={here}>
+      <aside className="v3-sidebar"><div className="sidebar-label">投资研究工作空间</div><nav>{pages.map(([key,l,Icon])=><button key={key} className={here===key?'chosen':''} onClick={()=>navigate(key)}><Icon size={18}/>{l}{key==='counter'&&<span className="new-dot"/>}</button>)}</nav><div className="sidebar-bottom"><span className="sidebar-project">当前项目</span><b>{p.name}</b><small>{p.id==='lx'?'虚构教学案例':'项目材料待核验'}</small><button onClick={()=>open('upload')}><Plus size={16}/>上传商业计划书</button><div className="local-label"><span className="dot"/>本地工作空间</div><small>LOCAL FIRST · EVIDENCE FIRST</small></div></aside>
+      <main className="wrap v3-main" key={here}>
         {here === 'desk' && (
           <>
+            <HomeHero {...{p,navigate,research,open}} />
             <Header {...{ p, all, open, select, menu, setMenu, pipeline, advance }} />
             <Desk
               key={p.id}
@@ -408,11 +454,18 @@ function App() {
         )}
         {here === 'library' && <Library {...{ all, select, open, pipeline, advance, fund }} />}
         {here === 'calc' && (
+          <ReturnSimulator {...{p,research,corrected,applyCorrection,resetCorrection,params:simParams,setParams:setSimParams}}>
           <Returns select={select} p={p} fund={fund} saved={overrides[p.id]} saveCase={saveCase} />
+          </ReturnSimulator>
         )}
+        {here === 'counter' && <Counter {...{p,research,navigate,corrected,applyCorrection}} />}
+        {here === 'founders' && <Founders {...{p,research}} />}
+        {here === 'eval' && <EvalPage {...{p,research,navigate}} />}
+        {here === 'memory' && <DecisionMemory key={p.id} {...{p,research,request,notify}} />}
+        {here === 'report' && <Report {...{p,research,navigate,params:simParams,corrected}} />}
         {here === 'arch' && <Architecture />}
         <footer>
-          衡研科技 · AI4S VC Agent <i /> 创业课教学演示 <i /> 成功率为未经校准的情景估计，仅供课堂讨论
+          衡研科技 · Hengyan VC Agent V3.0 <i /> 证据先行，审慎决策 <i /> 本地演示 · 仅供教学讨论
         </footer>
       </main>
       {modal && (
